@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KitForge: custom kit creator</title>
+<meta name="description" content="Design custom sports kits in your browser. Choose a sport, colours and patterns, add logos, sponsors, names and numbers, then export PNG or SVG.">
+<meta name="theme-color" content="#17203a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><path d="M13 5 L5 10 L2 19 L9 22 L11 18 L11 35 L29 35 L29 18 L31 22 L38 19 L35 10 L27 5 Q20 12 13 5 Z" fill="#2f5bff"/><path d="M11 18 L29 18 L29 24 L11 24 Z" fill="#fff" opacity=".9"/></svg>
+      <div><strong>KitForge</strong><small>Custom kit creator</small></div>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="btn-undo" class="btn ghost" title="Undo (Ctrl+Z)" aria-label="Undo">Undo</button>
+      <button type="button" id="btn-redo" class="btn ghost" title="Redo (Ctrl+Y)" aria-label="Redo">Redo</button>
+      <button type="button" id="btn-new" class="btn ghost">New kit</button>
+      <button type="button" id="btn-download" class="btn primary">Download PNG</button>
+    </div>
+  </header>
+
+  <aside class="panel">
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn on" data-tab="kit" role="tab">Kit</button>
+      <button type="button" class="tab-btn" data-tab="design" role="tab">Design</button>
+      <button type="button" class="tab-btn" data-tab="player" role="tab">Name &amp; number</button>
+      <button type="button" class="tab-btn" data-tab="logos" role="tab">Logos</button>
+      <button type="button" class="tab-btn" data-tab="export" role="tab">Save</button>
+    </nav>
+
+    <section class="tabpanel" data-panel="kit">
+      <h3>Sport</h3>
+      <div class="chips" id="sport-grid"></div>
+      <h3>Team name</h3>
+      <input type="text" class="field" data-bind="team" maxlength="40" placeholder="Used in file names and sheets">
+      <h3>Quick styles</h3>
+      <div class="presets" id="preset-grid"></div>
+      <div class="row">
+        <button type="button" class="btn" id="btn-random">Randomise colours</button>
+        <button type="button" class="btn" id="btn-swap">Swap main and pattern</button>
+      </div>
+    </section>
+
+    <section class="tabpanel" data-panel="design" hidden>
+      <h3>Pattern</h3>
+      <div class="patterns" id="pattern-grid"></div>
+      <label class="slider"><span>Pattern size <output></output></span><input type="range" min="6" max="70" step="1" data-bind="pattern.size"></label>
+
+      <h3>Shirt colours</h3>
+      <div class="colors">
+        <label class="color"><input type="color" data-bind="colors.primary"><span>Main</span></label>
+        <label class="color"><input type="color" data-bind="colors.secondary"><span>Pattern</span></label>
+        <label class="color"><input type="color" data-bind="colors.accent"><span>Trim</span></label>
+        <label class="color"><input type="color" data-bind="colors.collar"><span>Collar</span></label>
+        <label class="color" data-needs="sleeves"><input type="color" data-bind="colors.sleeves"><span>Sleeves</span></label>
+      </div>
+      <label class="row2">Neckline
+        <select data-bind="neck"><option value="round">Round</option><option value="vneck">V-neck</option><option value="polo">Polo collar</option></select>
+      </label>
+      <label class="row2" data-needs="sleeves">Sleeves
+        <select data-bind="sleeveMode"><option value="body">Same as shirt</option><option value="secondary">Pattern colour</option><option value="accent">Trim colour</option><option value="custom">Sleeve colour</option></select>
+      </label>
+      <label class="check"><input type="checkbox" data-bind="trims.cuff"> Cuff and armhole trim</label>
+      <label class="check"><input type="checkbox" data-bind="trims.hem"> Hem trim</label>
+      <label class="check"><input type="checkbox" data-bind="shading"> Fabric shading</label>
+
+      <div data-needs="shorts">
+        <h3>Shorts</h3>
+        <label class="check"><input type="checkbox" data-bind="shorts.show"> Show shorts</label>
+        <div class="colors">
+          <label class="color"><input type="color" data-bind="colors.shorts"><span>Shorts</span></label>
+          <label class="color"><input type="color" data-bind="colors.shortsTrim"><span>Trim</span></label>
+        </div>
+        <label class="row2">Trim style
+          <select data-bind="shorts.trim"><option value="stripe">Side stripes</option><option value="band">Waistband</option><option value="both">Both</option><option value="none">None</option></select>
+        </label>
+      </div>
+
+      <div data-needs="socks">
+        <h3>Socks</h3>
+        <label class="check"><input type="checkbox" data-bind="socks.show"> Show socks</label>
+        <div class="colors">
+          <label class="color"><input type="color" data-bind="colors.socks"><span>Socks</span></label>
+          <label class="color"><input type="color" data-bind="colors.socksTrim"><span>Trim</span></label>
+        </div>
+        <label class="row2">Sock style
+          <select data-bind="socks.pattern"><option value="solid">Plain</option><option value="cuff">Turnover cuff</option><option value="hoops">Cuff and hoops</option><option value="band">Wide band</option></select>
+        </label>
+      </div>
+    </section>
+
+    <section class="tabpanel" data-panel="player" hidden>
+      <h3>Player</h3>
+      <label class="row2">Name<input type="text" class="field" data-bind="player.name" maxlength="20"></label>
+      <label class="row2">Number<input type="text" class="field" data-bind="player.number" maxlength="3"></label>
+      <label class="check"><input type="checkbox" data-bind="player.upper"> Capital letters for the name</label>
+      <h3>Style</h3>
+      <label class="row2">Font<select class="font-select" data-bind="player.font"></select></label>
+      <div class="colors">
+        <label class="color"><input type="color" data-bind="player.color"><span>Fill</span></label>
+        <label class="color"><input type="color" data-bind="player.outline"><span>Outline</span></label>
+      </div>
+      <label class="slider"><span>Outline width <output></output></span><input type="range" min="0" max="10" step="0.5" data-bind="player.outlineW"></label>
+      <label class="slider"><span>Letter spacing <output></output></span><input type="range" min="0" max="20" step="1" data-bind="player.spacing"></label>
+      <h3>Show on</h3>
+      <label class="check"><input type="checkbox" data-vis="name-back"> Name on the back</label>
+      <label class="check"><input type="checkbox" data-vis="num-back"> Number on the back</label>
+      <label class="check"><input type="checkbox" data-vis="num-front"> Number on the front</label>
+      <label class="check"><input type="checkbox" data-vis="num-shorts"> Number on the shorts</label>
+      <p class="note">Click any of them on the kit to drag, resize or curve it.</p>
+    </section>
+
+    <section class="tabpanel" data-panel="logos" hidden>
+      <h3>Add a logo or sponsor</h3>
+      <label class="row2">Place it as
+        <select id="upload-role">
+          <option value="crest">Club crest, chest</option>
+          <option value="maker">Manufacturer logo, chest</option>
+          <option value="sponsor">Main sponsor, chest centre</option>
+          <option value="sleeve">Sleeve badge</option>
+          <option value="back">Back sponsor</option>
+          <option value="shorts">Shorts logo</option>
+        </select>
+      </label>
+      <label class="btn primary file-btn">Upload images<input type="file" id="file-input" accept="image/*" multiple hidden></label>
+      <p class="note">PNG with a transparent background works best. SVG, JPG and WebP also work. Images stay in your browser.</p>
+      <div class="row">
+        <button type="button" class="btn" id="btn-add-text">Add text sponsor</button>
+        <button type="button" class="btn" id="btn-crest-toggle">Crest maker</button>
+      </div>
+      <div id="crest-form" class="box" hidden>
+        <label class="row2">Shape<select id="crest-shape"><option value="shield">Shield</option><option value="round">Round</option><option value="diamond">Diamond</option><option value="star">Star</option></select></label>
+        <label class="row2">Initials<input type="text" class="field" id="crest-text" maxlength="4" value="FC"></label>
+        <div class="colors">
+          <label class="color"><input type="color" id="crest-c1" value="#111111"><span>Body</span></label>
+          <label class="color"><input type="color" id="crest-c2" value="#ffffff"><span>Border</span></label>
+          <label class="color"><input type="color" id="crest-c3" value="#ffffff"><span>Letters</span></label>
+        </div>
+        <button type="button" class="btn primary" id="btn-crest-add">Add crest to kit</button>
+      </div>
+      <h3>Layers</h3>
+      <div id="layer-list"></div>
+      <div id="inspector" class="box"></div>
+    </section>
+
+    <section class="tabpanel" data-panel="export" hidden>
+      <h3>Export</h3>
+      <label class="row2">Image size
+        <select id="exp-scale"><option value="1">Small (1x)</option><option value="2" selected>Standard (2x)</option><option value="3">Large (3x)</option><option value="4">Print (4x)</option></select>
+      </label>
+      <div class="stack">
+        <button type="button" class="btn primary" id="btn-png">PNG of the current side</button>
+        <button type="button" class="btn" id="btn-sheet">PNG of front and back together</button>
+        <button type="button" class="btn" id="btn-svg">SVG of the current side</button>
+      </div>
+      <h3>Project</h3>
+      <div class="stack">
+        <button type="button" class="btn" id="btn-save">Save project file</button>
+        <label class="btn file-btn">Open project file<input type="file" id="load-input" accept=".json,application/json" hidden></label>
+      </div>
+      <p class="note">Your design also saves automatically in this browser.</p>
+    </section>
+  </aside>
+
+  <main class="stage-wrap">
+    <div class="stage-bar">
+      <div class="seg" id="view-seg">
+        <button type="button" data-view="front" class="on">Front</button>
+        <button type="button" data-view="back">Back</button>
+        <button type="button" data-view="both">Both</button>
+      </div>
+      <label class="inline">Background
+        <select data-bind="bg"><option value="studio">Studio</option><option value="light">White</option><option value="dark">Dark</option><option value="team">Team colour</option><option value="transparent">Transparent</option></select>
+      </label>
+      <label class="check inline"><input type="checkbox" id="snap" checked> Snap to centre</label>
+    </div>
+    <div class="stage" id="stage"></div>
+    <p class="hint">Drag logos, names and numbers on the kit. Arrow keys nudge, Delete removes.</p>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="js/data.js"></script>
+<script src="js/render.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "ckc-custom-kit-creator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KitForge: design custom sports kits with logos, sponsors, names, numbers and colours.",
+  "scripts": {
+    "dev": "npx serve . -l 3000",
+    "start": "npx serve . -l 3000"
+  },
+  "license": "MIT"
+}
