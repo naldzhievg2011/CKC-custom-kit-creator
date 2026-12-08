@@ -46,7 +46,7 @@
 
   function baseState() {
     return {
-      v: 1, sport: 'football', team: 'My Club', bg: 'studio',
+      v: 1, sport: 'football', team: 'My Club', bg: 'transparent',
       colors: { primary: '#d62828', secondary: '#ffffff', accent: '#111111', sleeves: '#111111', collar: '#111111', shorts: '#ffffff', shortsTrim: '#d62828', socks: '#d62828', socksTrim: '#ffffff' },
       pattern: { type: 'stripes', size: 26 },
       neck: 'round', sleeveMode: 'body', trims: { cuff: true, hem: false }, shading: true,
@@ -556,5 +556,6 @@
     } catch (e) { loaded = false; }
     if (!loaded) loadFresh();
   }
+  CKC.getState = function () { return state; };
   init();
 })();
