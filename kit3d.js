@@ -9,10 +9,8 @@
 
   var STORE_KEY = 'kitforge:v1';
   var H_UNITS = 4;        // kit height in scene units
-  var DEPTH = 0.34;       // how far the fabric puffs out on each side
-  var RADIUS = 0.32;      // distance from the edge over which it rounds off
-  var EDGE_PX = 2;        // flat band at the very edge so front and back close up
-  var MASK_H = 240;       // resolution of the silhouette used to shape the 3D body
+  var DEPTH_K = 0.55, DEPTH_MAX = 0.72; // body depth as a share of the half-width, and its cap
+      var MASK_H = 240;       // resolution of the silhouette used to shape the 3D body
 
   /* ---------- pure helpers (also used by tests) ---------- */
 
@@ -64,16 +62,21 @@
     return out;
   }
 
-  // Turns an alpha mask into a height field: 0 at the silhouette, rising to DEPTH towards the middle.
+  // Each horizontal run of kit pixels becomes an ellipse in cross-section, so the torso, each leg and each
+  // sock round off like fabric on a body. z is 0 at the left and right edge, so front and back close up.
   function heightField(mask, w, h) {
-    var d = distanceField(mask, w, h), pxUnit = H_UNITS / h, z = new Float32Array(w * h), i, dist, t;
-    for (i = 0; i < z.length; i++) {
-      if (!mask[i]) { z[i] = 0; continue; }
-      dist = Math.max(0, d[i] / 3 - EDGE_PX) * pxUnit;
-      t = Math.min(1, dist / RADIUS);
-      z[i] = DEPTH * (1 - (1 - t) * (1 - t));
+    var z = new Float32Array(w * h), pxUnit = H_UNITS / h, x, x0, y, i, hw, cx, D, t;
+    for (y = 0; y < h; y++) {
+      x = 0;
+      while (x < w) {
+        if (!mask[y * w + x]) { x++; continue; }
+        x0 = x; while (x < w && mask[y * w + x]) x++;
+        hw = (x - x0) / 2; cx = (x0 + x - 1) / 2;
+        D = Math.min(DEPTH_MAX, DEPTH_K * hw * pxUnit);
+        for (i = x0; i < x; i++) { t = (i - cx) / Math.max(1, hw - 1); z[y * w + i] = D * Math.sqrt(Math.max(0, 1 - t * t)); }
+      }
     }
-    z = blur(blur(z, w, h), w, h);
+    z = blur(blur(blur(z, w, h), w, h), w, h);
     return { w: w, h: h, z: z };
   }
 
@@ -149,23 +152,22 @@
   function injectCSS() {
     var st = document.createElement('style');
     st.textContent =
-      '#v3d{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;color:#fff;' +
-      'background:radial-gradient(ellipse at 50% 35%,#2b3a63 0%,#17203a 55%,#0b1020 100%)}' +
+      '#v3d{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;color:#1d1d1f;background:#e8e9ee}' +
       '#v3d[hidden]{display:none}' +
       '.v3d-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}' +
       '.v3d-title{font-weight:700;font-size:16px}' +
-      '.v3d-sub{color:#aab4d4;font-size:13px;flex:1;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.v3d-sub{color:#4a5575;font-size:13px;flex:1;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.v3d-btns{display:flex;gap:6px;flex-wrap:wrap}' +
-      '.v3d-btns button{border:1px solid #3b4767;background:transparent;color:#fff;border-radius:8px;padding:7px 12px;font-weight:600;cursor:pointer;font:inherit}' +
-      '.v3d-btns button:hover{border-color:#aab4d4}' +
-      '.v3d-btns button.on{background:#2f5bff;border-color:#2f5bff}' +
+      '.v3d-btns button{border:0;background:rgba(20,22,30,.62);color:#fff;border-radius:980px;padding:8px 14px;font-weight:500;cursor:pointer;font:inherit;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}' +
+      '.v3d-btns button:active{transform:scale(.96)}' +
+      '.v3d-btns button.on{background:#0071e3}' +
       '.v3d-btns button:disabled{opacity:.4;cursor:default}' +
       '.v3d-stage{position:relative;flex:1;min-height:0}' +
       '.v3d-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}' +
       '.v3d-stage canvas:active{cursor:grabbing}' +
-      '.v3d-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#cfd6ee;pointer-events:none}' +
+      '.v3d-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#1d1d1f;font-weight:500;pointer-events:none}' +
       '.v3d-msg[hidden]{display:none}' +
-      '.v3d-hint{margin:0;padding:8px 14px calc(10px + env(safe-area-inset-bottom));text-align:center;color:#8f9bc0;font-size:12px}';
+      '.v3d-hint{margin:0;padding:8px 14px calc(10px + env(safe-area-inset-bottom));text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45);font-size:12px}';
     document.head.appendChild(st);
   }
 
@@ -176,7 +178,7 @@
       '<div class="v3d-bar"><span class="v3d-title">3D view</span><span class="v3d-sub"></span>' +
       '<div class="v3d-btns">' +
       '<button type="button" data-v="front">Front</button><button type="button" data-v="side">Side</button><button type="button" data-v="back">Back</button>' +
-      '<button type="button" id="v3d-spin" class="on" aria-pressed="true">Auto-rotate</button>' +
+      '<button type="button" id="v3d-spin" aria-pressed="false">Auto-rotate</button>' +
       '<button type="button" id="v3d-save">Save image</button>' +
       '<button type="button" id="v3d-close">Close</button></div></div>' +
       '<div class="v3d-stage"><div class="v3d-msg"></div></div>' +
@@ -217,23 +219,49 @@
     setSpin(false);
   }
 
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var el = document.createElement('script'); el.src = src; el.onload = res;
+      el.onerror = function () { rej(new Error('Could not download ' + src.split('/')[2] + '. Check your connection and try again.')); };
+      document.head.appendChild(el);
+    });
+  }
+  async function ensureThree() {
+    if (g.THREE && g.THREE.OrbitControls) return;
+    var hosts = ['https://cdn.jsdelivr.net/npm/three@0.128.0', 'https://unpkg.com/three@0.128.0'], last = null, i;
+    for (i = 0; i < hosts.length; i++) {
+      try {
+        if (!g.THREE) await loadScript(hosts[i] + '/build/three.min.js');
+        if (!g.THREE.OrbitControls) await loadScript(hosts[i] + '/examples/js/controls/OrbitControls.js');
+        return;
+      } catch (e) { last = e; }
+    }
+    throw last || new Error('The 3D library did not load.');
+  }
+
   async function open() {
-    if (!g.THREE || !g.THREE.OrbitControls) { toast('The 3D view needs the three.js library. Check your internet connection and reload.'); return; }
-    var THREE = g.THREE, token = ++session;
+    var THREE, phase = 'start', token = ++session;
     dispose(); session = token;
     overlay.hidden = false; document.body.style.overflow = 'hidden';
     $('.v3d-sub', overlay).textContent = '';
-    setSpin(true); say('Building your 3D kit\u2026');
+    setSpin(false); say('Building your 3D kit\u2026');
     try {
-      await wait(750); // lets the designer finish its autosave of the latest edits
+      phase = 'library'; await ensureThree(); THREE = g.THREE;
+      if (token !== session) return;
+      phase = 'design'; await wait(750); // lets the designer finish its autosave of the latest edits
       if (token !== session) return;
       var state = readState();
       if (!state || !CKC.SPORTS[state.sport]) throw new Error('Could not read the current design.');
       $('.v3d-sub', overlay).textContent = (state.team ? state.team + ' \u00b7 ' : '') + CKC.SPORTS[state.sport].label;
 
+      phase = 'textures';
+      var c1 = /^#[0-9a-f]{6}$/i.test(state.colors.primary) ? state.colors.primary : '#c62828', n = parseInt(c1.slice(1), 16);
+      var c2 = 'rgb(' + ((n >> 16 & 255) * .45 | 0) + ',' + ((n >> 8 & 255) * .45 | 0) + ',' + ((n & 255) * .45 | 0) + ')';
+      overlay.style.background = 'linear-gradient(115deg,#d9dbe1 0%,#f3f4f7 34%,' + c1 + ' 34.2%,' + c2 + ' 100%)';
       var imgs = await Promise.all([sideImage(state, 'front'), sideImage(state, 'back')]);
       if (token !== session) return;
 
+      phase = 'model';
       var renderer;
       try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); }
       catch (e) { throw new Error('Your browser could not start 3D graphics (WebGL).'); }
@@ -271,7 +299,7 @@
       // soft floor shadow
       var sc = document.createElement('canvas'); sc.width = sc.height = 128;
       var sctx = sc.getContext('2d'), grad = sctx.createRadialGradient(64, 64, 4, 64, 64, 64);
-      grad.addColorStop(0, 'rgba(0,0,0,0.45)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+      grad.addColorStop(0, 'rgba(0,0,0,0.38)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
       sctx.fillStyle = grad; sctx.fillRect(0, 0, 128, 128);
       var shT = new THREE.CanvasTexture(sc), shG = new THREE.PlaneGeometry(wU * 1.1, 1.6), shM = new THREE.MeshBasicMaterial({ map: shT, transparent: true, depthWrite: false });
       var shadow = new THREE.Mesh(shG, shM); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -H_UNITS / 2 - 0.05;
@@ -284,7 +312,7 @@
       var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
       var controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false; controls.enableKeys = false;
-      controls.minPolarAngle = 0.5; controls.maxPolarAngle = 2.3; controls.autoRotate = true; controls.autoRotateSpeed = 1.6;
+      controls.minPolarAngle = 0.5; controls.maxPolarAngle = 2.3; controls.autoRotate = false; controls.autoRotateSpeed = 1.6;
 
       var L = live = { renderer: renderer, camera: camera, controls: controls, disposables: disposables, raf: 0, ro: null, scene: scene, state: state };
 
@@ -293,7 +321,7 @@
         renderer.setSize(w, h, false); camera.aspect = a; camera.updateProjectionMatrix();
         var dV = (H_UNITS * 1.3 / 2) / Math.tan(v / 2), dH = (wU * 1.25 / 2) / (Math.tan(v / 2) * a), d = Math.max(dV, dH);
         controls.minDistance = d * 0.45; controls.maxDistance = d * 2.2;
-        if (!L.placed) { camera.position.set(Math.sin(0.5) * d, d * 0.08, Math.cos(0.5) * d); L.placed = true; }
+        if (!L.placed) { camera.position.set(Math.sin(0.5) * d, d * 0.14, Math.cos(0.5) * d); L.placed = true; }
         controls.update();
       }
       resize();
@@ -307,7 +335,7 @@
       })();
     } catch (err) {
       console.error(err);
-      if (token === session) say((err && err.message) ? err.message : 'Could not build the 3D view.');
+      if (token === session) say('Could not build the 3D view (step: ' + phase + '). ' + ((err && err.message) ? err.message : ''));
     }
   }
 
