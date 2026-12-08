@@ -103,3 +103,8 @@ body { font: 14px/1.47 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe 
 .library summary::-webkit-details-marker { display: none; }
 .library summary span { color: var(--ink-2); font-weight: 400; }
 .library .seg { margin-top: 8px; }
+
+@media (max-width: 860px) {
+  .stage-wrap { position: static; height: auto; z-index: auto; }
+  .stage { min-height: 62vh; }
+}
